@@ -1,43 +1,33 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, useInView } from "framer-motion";
+import { useInView } from "framer-motion";
 import { usePortfolio } from "./PortfolioContext";
 import { PhotoStack } from "./PhotoStack";
+import { Reveal } from "./Reveal";
 export function About() {
   const { t } = usePortfolio();
   return (
     <section id="about" className="relative px-4 py-20 sm:px-6 sm:py-32">
       <div className="mx-auto max-w-6xl">
         <SectionTitle>{t.about.title}</SectionTitle>
-        <div className="mt-12 grid gap-8 md:grid-cols-[1fr_1.4fr]">
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.6 }}
-            className="px-2 pt-2"
-          >
-            <PhotoStack alt="Gyamfi Nana Agyemang" />
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.6 }}
-            className="glass rounded-3xl p-8"
-          >
-            <p className="text-lg leading-relaxed text-foreground/85">{t.about.bio}</p>
-            <p className="mt-4 text-foreground/70">{t.about.bio2}</p>
-            <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="mt-12 grid gap-10 md:grid-cols-[1fr_1.4fr]">
+          <Reveal className="px-2 pt-2">
+            <PhotoStack alt={t.hero.name} />
+          </Reveal>
+          <Reveal delay={0.12} className="glass self-center rounded-3xl p-7 sm:p-9">
+            <p className="text-xl font-medium leading-relaxed">{t.about.bio}</p>
+            <p className="mt-4 text-lg leading-relaxed">{t.about.bio2}</p>
+            <div className="mt-8 grid grid-cols-2 gap-6 sm:grid-cols-4">
               {t.about.stats.map((s) => (
                 <Stat key={s.label} value={s.value} suffix={s.suffix} label={s.label} />
               ))}
             </div>
-          </motion.div>
+          </Reveal>
         </div>
       </div>
     </section>
   );
 }
+
 function Stat({ value, suffix, label }: { value: number; suffix: string; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.5 });
@@ -56,29 +46,20 @@ function Stat({ value, suffix, label }: { value: number; suffix: string; label: 
     return () => cancelAnimationFrame(raf);
   }, [inView, value]);
   return (
-    <div ref={ref} className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
-      <div className="text-2xl font-bold text-foreground sm:text-3xl">
+    <div ref={ref}>
+      <div className="font-display text-4xl font-bold tracking-tight">
         {n}
         {suffix}
       </div>
-      <div className="mt-1 text-xs uppercase tracking-wider text-foreground/60">{label}</div>
+      <div className="mt-1 text-sm leading-snug">{label}</div>
     </div>
   );
 }
 export function SectionTitle({ children, sub }: { children: React.ReactNode; sub?: string }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.5 }}
-      transition={{ duration: 0.5 }}
-    >
-      <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">
-        <span className="bg-gradient-to-r from-white to-foreground/60 bg-clip-text text-transparent">
-          {children}
-        </span>
-      </h2>
-      {sub && <p className="mt-3 text-foreground/60">{sub}</p>}
-    </motion.div>
+    <Reveal>
+      <h2 className="text-4xl font-bold tracking-tight sm:text-6xl">{children}</h2>
+      {sub && <p className="mt-4 max-w-2xl text-lg sm:text-xl">{sub}</p>}
+    </Reveal>
   );
 }

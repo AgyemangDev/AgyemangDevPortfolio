@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { content, type Lang } from "../../lib/portfolio-content";
+import { langFromPath, pathFor, SEO } from "../../lib/seo";
 type Theme = "dark" | "light";
 interface Ctx {
   lang: Lang;
@@ -10,7 +11,17 @@ interface Ctx {
 }
 const PortfolioCtx = createContext<Ctx | null>(null);
 export function PortfolioProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>("en");
+  const [lang, show] = useState<Lang>(() => langFromPath(window.location.pathname));
+  // Each language has its own address, so it can be shared and found in search.
+  const setLang = (l: Lang) => {
+    window.history.pushState(null, "", pathFor(l) + window.location.hash);
+    show(l);
+  };
+  useEffect(() => {
+    const onBack = () => show(langFromPath(window.location.pathname));
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
   const [theme, setTheme] = useState<Theme>("dark");
   useEffect(() => {
     const root = document.documentElement;
@@ -19,6 +30,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   }, [theme]);
   useEffect(() => {
     document.documentElement.lang = lang;
+    document.title = SEO[lang].title;
   }, [lang]);
 
   const t = content[lang];

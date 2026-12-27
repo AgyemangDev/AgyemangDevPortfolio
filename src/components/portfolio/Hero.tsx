@@ -1,136 +1,114 @@
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { goTo } from "../../lib/scroll";
+import { mailto } from "../../lib/links";
 import { usePortfolio } from "./PortfolioContext";
+import { EASE } from "./Reveal";
+
 export function Hero() {
   const { t } = usePortfolio();
-  const roles = t.hero.roles;
-  const [text, setText] = useState("");
-  const [rIdx, setRIdx] = useState(0);
-  const [cIdx, setCIdx] = useState(0);
-  const [deleting, setDeleting] = useState(false);
-  // Typing effect that cycles roles
-  useEffect(() => {
-    const current = roles[rIdx];
-    const speed = deleting ? 40 : 90;
-    const timeout = setTimeout(() => {
-      if (!deleting) {
-        setText(current.slice(0, cIdx + 1));
-        setCIdx((c) => c + 1);
-        if (cIdx + 1 === current.length) setTimeout(() => setDeleting(true), 1400);
-      } else {
-        setText(current.slice(0, cIdx - 1));
-        setCIdx((c) => c - 1);
-        if (cIdx - 1 === 0) {
-          setDeleting(false);
-          setRIdx((i) => (i + 1) % roles.length);
-        }
-      }
-    }, speed);
-    return () => clearTimeout(timeout);
-  }, [cIdx, deleting, rIdx, roles]);
-  const scrollTo = (id: string) =>
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  const ref = useRef<HTMLElement>(null);
+  const still = useReducedMotion();
+  // On the way out the hero sinks back into the clouds.
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], [0, 140]);
+  const opacity = useTransform(scrollYProgress, [0.25, 0.85], [1, 0]);
+  const rise = (delay: number) => ({
+    initial: { opacity: 0, y: 28 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 1, delay, ease: EASE },
+  });
+
   return (
-    <section id="hero" className="relative flex min-h-screen items-center overflow-hidden px-4 pb-28 pt-28 sm:px-6">
-      <div className="mx-auto w-full max-w-6xl">
+    <section ref={ref} id="hero" className="relative flex min-h-svh items-center px-4 pb-10 pt-24 sm:px-6">
+      <motion.div style={still ? undefined : { y, opacity }} className="mx-auto w-full max-w-6xl">
         <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.6 }}
-          className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-medium text-emerald-200"
+          {...rise(0.1)}
+          className="mb-4 inline-flex items-center gap-2.5 glass rounded-full px-4 py-2 text-sm font-semibold"
         >
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+          <span className="relative flex size-2">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500/70" />
+            <span className="relative inline-flex size-2 rounded-full bg-emerald-600" />
           </span>
           {t.hero.currently}
         </motion.p>
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4, duration: 0.6 }}
-          className="eyebrow mb-5 text-foreground/60"
-        >
+        <motion.p {...rise(0.18)} className="mb-3 text-lg font-medium">
           {t.hero.greeting}
         </motion.p>
-        <motion.h1
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.55, duration: 0.8 }}
-          className="text-6xl font-bold leading-[0.95] tracking-tighter sm:text-7xl md:text-8xl lg:text-[8.5rem]"
-        >
-          <span className="bg-gradient-to-r from-white via-fuchsia-200 to-cyan-200 bg-clip-text text-transparent dark:from-white dark:via-fuchsia-200 dark:to-cyan-200">
-            {t.hero.name}
-          </span>
-        </motion.h1>
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.9, duration: 0.6 }}
-          className="mt-6 h-10 font-display text-2xl font-medium text-foreground/80 sm:text-3xl"
-        >
-          <span>{text}</span>
-          <span className="ml-1 inline-block h-6 w-[2px] animate-pulse bg-fuchsia-400 align-middle" />
+        <h1 aria-label={t.hero.name} className="text-[3.4rem] font-bold leading-[0.9] tracking-tighter sm:text-7xl md:text-8xl lg:text-[min(7.5rem,14.5svh)]">
+          {t.hero.name.split(" ").map((word, i) => (
+            // Each word rises out of its own mask.
+            <span key={word} aria-hidden className="-mb-[0.22em] inline-block overflow-hidden pb-[0.22em] pr-[0.24em] align-top">
+              <motion.span
+                initial={{ y: "115%", rotate: 5 }}
+                animate={{ y: 0, rotate: 0 }}
+                transition={{ duration: 1.25, delay: 0.25 + i * 0.12, ease: EASE }}
+                className="inline-block origin-bottom-left pb-[0.12em] pr-[0.06em]"
+              >
+                {word}
+              </motion.span>
+            </span>
+          ))}
+        </h1>
+        <motion.div {...rise(0.65)}>
+          <Roles roles={t.hero.roles} />
         </motion.div>
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.1, duration: 0.6 }}
-          className="mt-6 max-w-2xl"
-        >
-          <span className="block font-display text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-            {t.hero.pitch}
-          </span>
-          <span className="mt-3 block text-base text-foreground/70 sm:text-lg">{t.hero.tagline}</span>
-        </motion.p>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.3, duration: 0.6 }}
-          className="mt-10 flex flex-wrap gap-4"
-        >
+        <motion.div {...rise(0.78)} className="mt-3 max-w-3xl">
+          <p className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{t.hero.pitch}</p>
+          <p className="mt-3 text-lg leading-relaxed">{t.hero.tagline}</p>
+        </motion.div>
+        <motion.div {...rise(0.9)} className="mt-7 flex flex-wrap gap-3">
           <button
-            onClick={() => scrollTo("projects")}
-            className="group relative overflow-hidden rounded-full bg-gradient-to-r from-fuchsia-500 to-cyan-500 px-6 py-3 text-sm font-semibold text-white shadow-[0_0_30px_rgba(167,139,250,0.4)] transition hover:shadow-[0_0_45px_rgba(167,139,250,0.7)]"
+            onClick={() => goTo("projects")}
+            className="rounded-full bg-amber text-foreground shadow-[0_14px_30px_-12px_rgba(190,110,0,0.75)] px-7 py-3.5 font-semibold transition hover:-translate-y-0.5"
           >
             {t.hero.ctaPrimary}
           </button>
-          <button
-            onClick={() => scrollTo("contact")}
-            className="rounded-full border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold backdrop-blur transition hover:bg-white/10"
-          >
+          <button onClick={() => goTo("contact")} className="glass rounded-full px-7 py-3.5 font-semibold transition hover:-translate-y-0.5">
             {t.hero.ctaSecondary}
           </button>
-          <button
-            onClick={() => scrollTo("resume")}
-            className="rounded-full px-4 py-3 text-sm font-semibold text-foreground/70 underline decoration-white/20 underline-offset-4 transition hover:text-foreground"
-          >
-            {t.hero.ctaCv} ↓
-          </button>
+          <a href={mailto(t.resume.subject)} className="rounded-full px-4 py-3.5 font-semibold underline decoration-amber decoration-[3px] underline-offset-[6px] transition hover:decoration-foreground">
+            {t.hero.ctaCv}
+          </a>
         </motion.div>
-        <motion.ul
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.5, duration: 0.6 }}
-          className="mt-12 grid max-w-3xl grid-cols-2 gap-x-6 gap-y-5 border-t border-white/10 pt-6 sm:grid-cols-4"
-        >
+        <motion.ul {...rise(1.05)} className="glass mt-8 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-6 rounded-3xl px-6 py-5 sm:grid-cols-4">
           {t.hero.proof.map((p) => (
             <li key={p.label}>
-              <div className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{p.value}</div>
-              <div className="mt-1 text-xs leading-snug text-foreground/55">{p.label}</div>
+              <div className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{p.value}</div>
+              <div className="mt-1 text-sm leading-snug">{p.label}</div>
             </li>
           ))}
         </motion.ul>
-      </div>
-      <motion.div
-        className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 text-foreground/50 lg:block"
-        animate={{ y: [0, 8, 0] }}
-        transition={{ duration: 2, repeat: Infinity }}
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M12 5v14M19 12l-7 7-7-7" />
-        </svg>
       </motion.div>
     </section>
+  );
+}
+
+/** Roles glide past one at a time. With reduced motion they are simply listed. */
+function Roles({ roles }: { roles: readonly string[] }) {
+  const still = useReducedMotion();
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (still) return;
+    const id = setInterval(() => setI((n) => (n + 1) % roles.length), 2800);
+    return () => clearInterval(id);
+  }, [still, roles]);
+  return (
+    <p className="relative mt-4 h-12 overflow-hidden font-display text-2xl font-bold sm:text-3xl">
+      <span className="sr-only">{roles.join(", ")}</span>
+      <AnimatePresence initial={false}>
+        <motion.span
+          key={still ? "all" : roles[i]}
+          aria-hidden
+          initial={{ y: "100%", opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: "-100%", opacity: 0 }}
+          transition={{ duration: 0.8, ease: EASE }}
+          className="absolute left-0 top-0 whitespace-nowrap rounded-xl bg-amber px-4 leading-[3rem]"
+        >
+          {still ? roles[0] : roles[i]}
+        </motion.span>
+      </AnimatePresence>
+    </p>
   );
 }

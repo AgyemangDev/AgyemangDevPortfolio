@@ -37,6 +37,18 @@ function loadJsonp(url) {
   })
 }
 
+const LOCALES = { en: "en-GB", fr: "fr-FR" }
+
+// WakaTime answers in English ("2,512 hrs 5 mins"): rewrite it for French
+function localTime(text, lang) {
+  if (!text || lang === "en") return text
+  return text
+    .replace(/[\d,]+/g, (n) => Number(n.replace(/,/g, "")).toLocaleString(LOCALES[lang]))
+    .replace(/hrs?\b/g, "h")
+    .replace(/mins?\b/g, "min")
+    .replace(/secs?\b/g, "s")
+}
+
 function formatHoursMins(totalSeconds) {
   const hrs = Math.floor(totalSeconds / 3600)
   const mins = Math.round((totalSeconds % 3600) / 60)
@@ -44,8 +56,8 @@ function formatHoursMins(totalSeconds) {
   return mins ? `${hrs} hrs ${mins} mins` : `${hrs} hrs`
 }
 
-function formatMonthYear(isoDate) {
-  return new Date(isoDate).toLocaleDateString("en-US", { month: "long", year: "numeric" })
+function formatMonthYear(isoDate, lang) {
+  return new Date(isoDate).toLocaleDateString(LOCALES[lang], { month: "long", year: "numeric" })
 }
 
 function computeCurrentStreak(days) {
@@ -66,17 +78,11 @@ function levelFor(seconds) {
   return 4
 }
 
-const LEVEL_COLORS = [
-  "rgba(255,255,255,0.06)",
-  "#3730a3",
-  "#3b82f6",
-  "#a855f7",
-  "#e879f9",
-]
+const LEVEL_COLORS = ["#dbe9f8", "#a9cff7", "#5fa4ee", "#2467d1", "#123a8c"]
 
 // group a flat array of {date, total_seconds} into Sun-start weeks for a
 // GitHub-style calendar, plus which columns should carry a month label
-function buildWeeks(days) {
+function buildWeeks(days, lang) {
   if (!days.length) return { weeks: [], monthLabels: [] }
   const sorted = [...days].sort((a, b) => (a.date < b.date ? -1 : 1))
   const firstDow = new Date(sorted[0].date + "T00:00:00").getDay() // 0 = Sun
@@ -92,7 +98,7 @@ function buildWeeks(days) {
     const month = new Date(firstReal.date + "T00:00:00").getMonth()
     if (month !== lastMonth) {
       lastMonth = month
-      return new Date(firstReal.date + "T00:00:00").toLocaleDateString("en-US", {
+      return new Date(firstReal.date + "T00:00:00").toLocaleDateString(LOCALES[lang], {
         month: "short",
       })
     }
@@ -101,12 +107,15 @@ function buildWeeks(days) {
   return { weeks, monthLabels }
 }
 
-const DAY_LABELS = ["", "Mon", "", "Wed", "", "Fri", ""]
+const DAY_LABELS = {
+  en: ["", "Mon", "", "Wed", "", "Fri", ""],
+  fr: ["", "lun.", "", "mer.", "", "ven.", ""],
+}
 const SQUARE = 12
 const GAP = 3
 
 const CodingStats = () => {
-  const { t } = usePortfolio()
+  const { t, lang } = usePortfolio()
   const scrollRef = useRef(null)
   const [stats, setStats] = useState(null)
   const [last30, setLast30] = useState([])
@@ -147,17 +156,17 @@ const CodingStats = () => {
   const streak = computeCurrentStreak(last30)
   const last30Total = last30.reduce((sum, d) => sum + d.total_seconds, 0)
   const activeDays = stats?.range?.days_minus_holidays
-  const since = stats?.range?.start ? formatMonthYear(stats.range.start) : null
-  const { weeks, monthLabels } = buildWeeks(yearDays)
+  const since = stats?.range?.start ? formatMonthYear(stats.range.start, lang) : null
+  const { weeks, monthLabels } = buildWeeks(yearDays, lang)
 
   const cards = [
-    { label: t.codingStats.dailyAverage, value: stats?.grand_total?.human_readable_daily_average || "—" },
-    { label: t.codingStats.bestDayEver, value: stats?.best_day?.text || "—" },
+    { label: t.codingStats.dailyAverage, value: localTime(stats?.grand_total?.human_readable_daily_average, lang) || "—" },
+    { label: t.codingStats.bestDayEver, value: localTime(stats?.best_day?.text, lang) || "—" },
     {
       label: t.codingStats.currentStreak,
       value: `${streak} ${streak === 1 ? t.codingStats.day : t.codingStats.days}`,
     },
-    { label: t.codingStats.last30Days, value: last30.length ? formatHoursMins(last30Total) : "—" },
+    { label: t.codingStats.last30Days, value: last30.length ? localTime(formatHoursMins(last30Total), lang) : "—" },
   ]
 
   return (
@@ -173,10 +182,7 @@ const CodingStats = () => {
           <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
             {t.codingStats.title}
           </h2>
-          <p className="mt-3 text-sm uppercase tracking-[0.2em] text-foreground/50">
-            {t.codingStats.subtitle}
-          </p>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-foreground/60">
+          <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-foreground/80">
             {t.codingStats.description}
           </p>
         </motion.div>
@@ -189,10 +195,10 @@ const CodingStats = () => {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="glass mt-10 rounded-3xl p-8 text-center"
         >
-          <div className="bg-gradient-to-r from-fuchsia-400 to-cyan-400 bg-clip-text text-4xl font-extrabold text-transparent md:text-6xl">
-            {stats?.grand_total?.human_readable_total || "…"}
+          <div className="text-4xl font-extrabold md:text-6xl">
+            {localTime(stats?.grand_total?.human_readable_total, lang) || "…"}
           </div>
-          <div className="mt-2 text-sm text-foreground/60">
+          <div className="mt-2 text-sm text-foreground/80">
             {t.codingStats.loggedSince}
             {since ? ` ${since}` : ""}
             {activeDays ? ` · ${activeDays.toLocaleString()} ${t.codingStats.activeCodingDays}` : ""}
@@ -211,7 +217,7 @@ const CodingStats = () => {
               className="glass rounded-2xl p-5 text-center"
             >
               <div className="text-lg font-bold md:text-xl">{c.value}</div>
-              <div className="mt-1 text-xs uppercase tracking-wider text-foreground/50">
+              <div className="mt-1 text-sm text-foreground/80">
                 {c.label}
               </div>
             </motion.div>
@@ -228,15 +234,13 @@ const CodingStats = () => {
         >
           {weeks.length > 0 ? (
             <>
-              <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 rounded-l-3xl bg-gradient-to-r from-background/40 to-transparent md:w-14" />
-              <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 rounded-r-3xl bg-gradient-to-l from-background/40 to-transparent md:w-14" />
               <div
                 ref={scrollRef}
                 className="w-full touch-pan-x overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 <div className="inline-block pl-8">
                   <div
-                    className="grid text-[10px] text-foreground/40"
+                    className="grid text-xs text-foreground/80"
                     style={{
                       gridTemplateColumns: `repeat(${weeks.length}, ${SQUARE}px)`,
                       gap: `${GAP}px`,
@@ -251,10 +255,10 @@ const CodingStats = () => {
                   </div>
                   <div className="flex" style={{ gap: GAP }}>
                     <div
-                      className="grid shrink-0 text-[10px] text-foreground/40"
+                      className="grid shrink-0 text-xs text-foreground/80"
                       style={{ gridTemplateRows: `repeat(7, ${SQUARE}px)`, gap: `${GAP}px`, marginRight: 6 }}
                     >
-                      {DAY_LABELS.map((label, i) => (
+                      {DAY_LABELS[lang].map((label, i) => (
                         <div key={i} className="flex items-center">
                           {label}
                         </div>
@@ -275,7 +279,7 @@ const CodingStats = () => {
                           return (
                             <div
                               key={`${wi}-${di}`}
-                              title={day ? `${day.date} · ${formatHoursMins(day.total_seconds)}` : ""}
+                              title={day ? `${day.date} · ${localTime(formatHoursMins(day.total_seconds), lang)}` : ""}
                               style={{
                                 width: SQUARE,
                                 height: SQUARE,
@@ -290,7 +294,7 @@ const CodingStats = () => {
                   </div>
                 </div>
               </div>
-              <div className="mt-4 flex items-center justify-end gap-1.5 text-[10px] text-foreground/40">
+              <div className="mt-4 flex items-center justify-end gap-1.5 text-xs text-foreground/80">
                 <span>{t.codingStats.less}</span>
                 {LEVEL_COLORS.map((c, i) => (
                   <span
@@ -302,15 +306,11 @@ const CodingStats = () => {
               </div>
             </>
           ) : (
-            <div className="py-16 text-center text-sm text-foreground/40">
-              {t.codingStats.loading}
+            <div className="py-16 text-center text-sm text-foreground/80">
+              …
             </div>
           )}
         </motion.div>
-
-        <p className="mt-4 text-center text-xs text-foreground/40">
-          {t.codingStats.swipeHint}
-        </p>
       </div>
     </section>
   )

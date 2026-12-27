@@ -1,50 +1,55 @@
-import { motion } from "framer-motion";
+import { useRef } from "react";
+import { motion, useScroll, useSpring } from "framer-motion";
 import { usePortfolio } from "./PortfolioContext";
 import { SectionTitle } from "./About";
+import { Reveal } from "./Reveal";
+import { ToolChip } from "./ToolChip";
 
 export function Timeline() {
   const { t } = usePortfolio();
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.7", "end 0.6"] });
+  const scaleY = useSpring(scrollYProgress, { stiffness: 90, damping: 26 });
   return (
     <section id="timeline" className="relative px-4 py-20 sm:px-6 sm:py-32">
       <div className="mx-auto max-w-5xl">
         <SectionTitle sub={t.timeline.subtitle}>{t.timeline.title}</SectionTitle>
-        <div className="relative mt-16">
-          {/* center line */}
-          <div className="pointer-events-none absolute left-4 top-0 h-full w-px bg-gradient-to-b from-fuchsia-400/60 via-cyan-400/40 to-transparent md:left-1/2 md:-translate-x-1/2" />
-          <ul className="space-y-10">
+        <div ref={ref} className="relative mt-16">
+          <div aria-hidden className="absolute left-4 top-0 h-full w-1 -translate-x-1/2 rounded-full bg-white/70 md:left-1/2">
+            <motion.div style={{ scaleY }} className="size-full origin-top rounded-full bg-amber" />
+          </div>
+          <ol className="space-y-8 md:-space-y-10">
             {t.timeline.items.map((item, i) => {
               const left = i % 2 === 0;
               return (
-                <motion.li
-                  key={item.title + item.year}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.4 }}
-                  transition={{ duration: 0.5, delay: i * 0.05 }}
-                  className="relative pl-12 md:pl-0 md:grid md:grid-cols-2 md:gap-10"
-                >
-                  {/* dot */}
-                  <span className="absolute left-[10px] top-3 h-3 w-3 -translate-x-1/2 rounded-full bg-gradient-to-br from-fuchsia-400 to-cyan-400 shadow-[0_0_16px_rgba(167,139,250,0.9)] md:left-1/2" />
-                  <div
-                    className={`glass rounded-2xl p-6 ${
-                      left
-                        ? "md:col-start-1 md:mr-6 md:text-right"
-                        : "md:col-start-2 md:ml-6"
-                    }`}
-                  >
-                    <div className="text-xs uppercase tracking-[0.2em] text-foreground/50">
-                      {item.year}
+                <li key={item.title + item.year} className="relative pl-11 md:grid md:grid-cols-2 md:pl-0">
+                  <motion.span
+                    aria-hidden
+                    initial={{ scale: 0 }}
+                    whileInView={{ scale: 1 }}
+                    viewport={{ once: true, margin: "0px 0px -30% 0px" }}
+                    transition={{ type: "spring", stiffness: 200, damping: 16 }}
+                    className="absolute left-4 top-7 -ml-2.5 size-5 rounded-full border-4 border-white bg-amber shadow-md md:left-1/2"
+                  />
+                  <Reveal x={left ? -60 : 60} className={left ? "md:col-start-1 md:mr-10" : "md:col-start-2 md:ml-10"}>
+                    <div className="glass rounded-3xl p-6 transition duration-500 hover:-translate-y-1 sm:p-7">
+                      <p className="w-fit rounded-full bg-amber px-3 py-1 text-sm font-semibold">{item.year}</p>
+                      <h3 className="mt-3 text-2xl font-bold">{item.title}</h3>
+                      <p className="mt-0.5 font-semibold">{item.org}</p>
+                      <p className="mt-3 leading-relaxed">{item.description}</p>
+                      {"tools" in item && (
+                        <ul aria-label={t.projects.stack} className="mt-4 flex flex-wrap gap-2">
+                          {item.tools.map((x) => (
+                            <ToolChip key={x} name={x} />
+                          ))}
+                        </ul>
+                      )}
                     </div>
-                    <h3 className="mt-2 text-xl font-semibold">{item.title}</h3>
-                    <div className="text-sm text-foreground/70">{item.org}</div>
-                    <p className="mt-3 text-sm leading-relaxed text-foreground/80">
-                      {item.description}
-                    </p>
-                  </div>
-                </motion.li>
+                  </Reveal>
+                </li>
               );
             })}
-          </ul>
+          </ol>
         </div>
       </div>
     </section>

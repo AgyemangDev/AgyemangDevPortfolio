@@ -1,40 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import reactIcon from "../../assets/icons/reactjs.png";
-import rnIcon from "../../assets/icons/reactnative.png";
-import tsIcon from "../../assets/icons/typescript.png";
-import jsIcon from "../../assets/icons/javascript.png";
-import javaIcon from "../../assets/icons/java.png";
-import kotlinIcon from "../../assets/icons/kotlin.png";
-import sqlIcon from "../../assets/icons/sql.png";
-import htmlIcon from "../../assets/icons/html.png";
-import cssIcon from "../../assets/icons/css.png";
-import angularIcon from "../../assets/icons/angular.png";
-import tailwindIcon from "../../assets/icons/tailwind.png";
-import bootstrapIcon from "../../assets/icons/bootstrap.png";
-import muiIcon from "../../assets/icons/materialui.png";
-import androidIcon from "../../assets/icons/androidstudio.png";
-import firebaseIcon from "../../assets/icons/firebase.png";
-import nodeIcon from "../../assets/icons/nodejs.png";
-import expressIcon from "../../assets/icons/express.png";
-import mongoIcon from "../../assets/icons/mongodb.png";
-import supabaseIcon from "../../assets/icons/supabase.png";
-import appwriteIcon from "../../assets/icons/appwrite.png";
-import dockerIcon from "../../assets/icons/docker.png";
-import k8sIcon from "../../assets/icons/kubernates.png";
-import gitIcon from "../../assets/icons/git.png";
-import figmaIcon from "../../assets/icons/figma.png";
-import paystackIcon from "../../assets/icons/paystack.png";
-import vscodeIcon from "../../assets/icons/vscode.png";
+import { motion } from "framer-motion";
+import { EASE } from "./Reveal";
+import { SkillTile } from "./SkillTile";
+import type { Lang } from "../../lib/portfolio-content";
+import { usePortfolio } from "./PortfolioContext";
+import { skillIcon } from "../../lib/skillIcons";
+import { pauseScroll, resumeScroll } from "../../lib/scroll";
 
 interface Skill {
   name: string;
-  icon?: string;
 }
 interface Face {
   id: string;
-  title: { en: string; fr: string };
-  color: string;
+  title: Record<Lang, string>;
+  /** What the group means, for readers who do not write code. */
+  plain: Record<Lang, string>;
   skills: Skill[];
 }
 
@@ -43,15 +24,15 @@ const FACES: Face[] = [
   {
     id: "frontend",
     title: { en: "Frontend", fr: "Frontend" },
-    color: "#61dafb",
+    plain: { en: "What people see and click on a website.", fr: "Ce que l'on voit et ce sur quoi on clique sur un site." },
     skills: [
-      { name: "React", icon: reactIcon },
+      { name: "React" },
       { name: "Next.js" },
-      { name: "Angular", icon: angularIcon },
+      { name: "Angular" },
       { name: "Vue" },
-      { name: "Tailwind", icon: tailwindIcon },
-      { name: "Bootstrap", icon: bootstrapIcon },
-      { name: "Material UI", icon: muiIcon },
+      { name: "Tailwind" },
+      { name: "Bootstrap" },
+      { name: "Material UI" },
       { name: "Framer Motion" },
       { name: "Three.js" },
     ],
@@ -59,59 +40,59 @@ const FACES: Face[] = [
   {
     id: "languages",
     title: { en: "Languages", fr: "Langages" },
-    color: "#f7df1e",
+    plain: { en: "The languages I use to write software.", fr: "Les langages que j'utilise pour écrire des logiciels." },
     skills: [
-      { name: "JavaScript", icon: jsIcon },
-      { name: "TypeScript", icon: tsIcon },
+      { name: "JavaScript" },
+      { name: "TypeScript" },
       { name: "Python" },
-      { name: "Java", icon: javaIcon },
-      { name: "Kotlin", icon: kotlinIcon },
+      { name: "Java" },
+      { name: "Kotlin" },
       { name: "C++" },
-      { name: "SQL", icon: sqlIcon },
-      { name: "HTML5", icon: htmlIcon },
-      { name: "CSS3", icon: cssIcon },
+      { name: "SQL" },
+      { name: "HTML5" },
+      { name: "CSS3" },
     ],
   },
   {
     id: "mobile",
     title: { en: "Mobile", fr: "Mobile" },
-    color: "#e879f9",
+    plain: { en: "Apps for iPhone and Android phones.", fr: "Les applications pour iPhone et Android." },
     skills: [
-      { name: "React Native", icon: rnIcon },
+      { name: "React Native" },
       { name: "Expo" },
-      { name: "Android Studio", icon: androidIcon },
-      { name: "Kotlin", icon: kotlinIcon },
-      { name: "Firebase", icon: firebaseIcon },
-      { name: "Paystack", icon: paystackIcon },
-      { name: "Figma", icon: figmaIcon },
-      { name: "TypeScript", icon: tsIcon },
-      { name: "VS Code", icon: vscodeIcon },
+      { name: "Android Studio" },
+      { name: "Kotlin" },
+      { name: "Firebase" },
+      { name: "Paystack" },
+      { name: "Figma" },
+      { name: "TypeScript" },
+      { name: "VS Code" },
     ],
   },
   {
     id: "backend",
     title: { en: "Backend & Data", fr: "Backend & Données" },
-    color: "#8cc84b",
+    plain: { en: "What runs behind the screen: accounts, payments, saved information.", fr: "Ce qui tourne derrière l'écran : comptes, paiements, informations." },
     skills: [
-      { name: "Node.js", icon: nodeIcon },
-      { name: "Express", icon: expressIcon },
+      { name: "Node.js" },
+      { name: "Express" },
       { name: "Spring Boot" },
       { name: "Flask" },
       { name: "PostgreSQL" },
-      { name: "MongoDB", icon: mongoIcon },
-      { name: "Supabase", icon: supabaseIcon },
-      { name: "Appwrite", icon: appwriteIcon },
+      { name: "MongoDB" },
+      { name: "Supabase" },
+      { name: "Appwrite" },
       { name: "GraphQL" },
     ],
   },
   {
     id: "devops",
     title: { en: "DevOps", fr: "DevOps" },
-    color: "#2496ed",
+    plain: { en: "Putting a product online and keeping it running.", fr: "Mettre un produit en ligne et le garder en marche." },
     skills: [
-      { name: "Docker", icon: dockerIcon },
-      { name: "Kubernetes", icon: k8sIcon },
-      { name: "Git", icon: gitIcon },
+      { name: "Docker" },
+      { name: "Kubernetes" },
+      { name: "Git" },
       { name: "GitHub" },
       { name: "Nginx" },
       { name: "Linux" },
@@ -123,7 +104,7 @@ const FACES: Face[] = [
   {
     id: "ai",
     title: { en: "AI & Data", fr: "IA & Données" },
-    color: "#a78bfa",
+    plain: { en: "Tools that understand text, voice and numbers.", fr: "Des outils qui comprennent le texte, la voix et les chiffres." },
     skills: [
       { name: "OpenAI API" },
       { name: "Scikit-learn" },
@@ -148,7 +129,11 @@ const NORMALS = [
   new THREE.Vector3(0, 0, -1),
 ];
 
-const SIZE = 768;
+// Resting angle: turned slightly so two other sides stay visible.
+const TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, -0.32, 0));
+
+const SIZE = 1024;
+const AMBER = "#ffb020";
 
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve) => {
@@ -159,58 +144,41 @@ function loadImage(src: string) {
   });
 }
 
-async function paintFace(face: Face, lang: "en" | "fr") {
+async function paintFace(face: Face, lang: Lang) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SIZE;
   const ctx = canvas.getContext("2d")!;
 
   const bg = ctx.createLinearGradient(0, 0, SIZE, SIZE);
-  bg.addColorStop(0, "#0d0b24");
-  bg.addColorStop(1, "#050510");
+  bg.addColorStop(0, "#ffffff");
+  bg.addColorStop(1, "#d6e9ff");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, SIZE, SIZE);
 
   const glow = ctx.createRadialGradient(SIZE / 2, 0, 0, SIZE / 2, 0, SIZE * 0.8);
-  glow.addColorStop(0, face.color + "55");
+  glow.addColorStop(0, AMBER + "33");
   glow.addColorStop(1, "transparent");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, SIZE, SIZE);
 
-  ctx.strokeStyle = face.color;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(10, 10, SIZE - 20, SIZE - 20);
+  ctx.strokeStyle = AMBER;
+  ctx.lineWidth = 14;
+  ctx.strokeRect(7, 7, SIZE - 14, SIZE - 14);
 
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = "#0b2545";
   ctx.textAlign = "center";
-  ctx.font = '700 54px "Space Grotesk", Inter, sans-serif';
-  ctx.fillText(face.title[lang], SIZE / 2, 98);
-  ctx.fillStyle = face.color;
-  ctx.fillRect(SIZE / 2 - 40, 118, 80, 4);
+  ctx.font = '700 72px "Space Grotesk", Inter, sans-serif';
+  ctx.fillText(face.title[lang], SIZE / 2, 130);
 
-  const imgs = await Promise.all(face.skills.map((s) => (s.icon ? loadImage(s.icon) : Promise.resolve(null))));
-  const cell = (SIZE - 80) / 3;
+  const imgs = await Promise.all(face.skills.map((s) => loadImage(skillIcon(s.name) ?? "")));
+  const cell = (SIZE - 110) / 3;
   face.skills.forEach((skill, i) => {
-    const cx = 40 + (i % 3) * cell + cell / 2;
-    const cy = 170 + Math.floor(i / 3) * ((SIZE - 200) / 3) + 70;
-    const img = imgs[i];
-    if (img && img.naturalWidth) {
-      const r = 64;
-      ctx.drawImage(img, cx - r / 2, cy - r / 2 - 14, r, r);
-    } else {
-      ctx.beginPath();
-      ctx.arc(cx, cy - 14, 32, 0, Math.PI * 2);
-      ctx.fillStyle = face.color + "33";
-      ctx.fill();
-      ctx.strokeStyle = face.color;
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.fillStyle = "#fff";
-      ctx.font = '700 32px "Space Grotesk", Inter, sans-serif';
-      ctx.fillText(skill.name[0], cx, cy - 3);
-    }
-    ctx.fillStyle = "rgba(255,255,255,0.92)";
-    ctx.font = '600 25px Inter, sans-serif';
-    ctx.fillText(skill.name, cx, cy + 50, cell - 12);
+    const cx = 55 + (i % 3) * cell + cell / 2;
+    const cy = 295 + Math.floor(i / 3) * 262;
+    if (imgs[i].naturalWidth) ctx.drawImage(imgs[i], cx - 60, cy - 72, 120, 120);
+    ctx.fillStyle = "#0b2545";
+    ctx.font = "600 34px Inter, sans-serif";
+    ctx.fillText(skill.name, cx, cy + 100, cell - 14);
   });
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -219,9 +187,10 @@ async function paintFace(face: Face, lang: "en" | "fr") {
   return tex;
 }
 
-export default function SkillsCube({ lang }: { lang: "en" | "fr" }) {
+export default function SkillsCube({ lang }: { lang: Lang }) {
   const mount = useRef<HTMLDivElement>(null);
   const focusRef = useRef<(i: number) => void>(() => {});
+  const { t } = usePortfolio();
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -232,7 +201,6 @@ export default function SkillsCube({ lang }: { lang: "en" | "fr" }) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     host.appendChild(renderer.domElement);
-    renderer.domElement.style.touchAction = "pan-y";
     renderer.domElement.style.cursor = "grab";
 
     const scene = new THREE.Scene();
@@ -242,27 +210,13 @@ export default function SkillsCube({ lang }: { lang: "en" | "fr" }) {
     const cube = new THREE.Group();
     scene.add(cube);
 
-    // Soft halo behind the cube
-    const halo = new THREE.Mesh(
-      new THREE.PlaneGeometry(9, 9),
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        uniforms: {},
-        vertexShader: "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-        fragmentShader:
-          "varying vec2 v;void main(){float d=distance(v,vec2(.5));gl_FragColor=vec4(.55,.35,.95,smoothstep(.5,.0,d)*.22);}",
-      }),
-    );
-    halo.position.z = -3;
-    scene.add(halo);
-
     const geometry = new THREE.BoxGeometry(3, 3, 3);
-    const materials = FACES.map(() => new THREE.MeshBasicMaterial({ color: 0x0a0a1a }));
-    cube.add(new THREE.Mesh(geometry, materials));
+    const materials = FACES.map(() => new THREE.MeshBasicMaterial({ color: 0xeaf4ff }));
+    const box = new THREE.Mesh(geometry, materials);
+    cube.add(box);
     const edges = new THREE.LineSegments(
       new THREE.EdgesGeometry(geometry),
-      new THREE.LineBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.9 }),
+      new THREE.LineBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.9 }),
     );
     cube.add(edges);
 
@@ -288,7 +242,8 @@ export default function SkillsCube({ lang }: { lang: "en" | "fr" }) {
     let lastY = 0;
     const vel = { x: 0, y: 0 };
     let target: THREE.Quaternion | null = null;
-    let idleSince = performance.now();
+    let settle = false; // after a drag: come to rest on the nearest side
+    let spinAfter = performance.now() + 600;
     let hover = false;
     let visible = true;
     let raf = 0;
@@ -310,33 +265,66 @@ export default function SkillsCube({ lang }: { lang: "en" | "fr" }) {
 
     focusRef.current = (i: number) => {
       // Rotate the cube so face i points at the camera.
-      target = new THREE.Quaternion().setFromUnitVectors(NORMALS[i], new THREE.Vector3(0, 0, 1));
+      target = TILT.clone().multiply(new THREE.Quaternion().setFromUnitVectors(NORMALS[i], new THREE.Vector3(0, 0, 1)));
       vel.x = vel.y = 0;
-      idleSince = performance.now();
+      settle = false;
+      spinAfter = performance.now() + 7000;
     };
 
     const dom = renderer.domElement;
+    const ray = new THREE.Raycaster();
+    const onCube = (x: number, y: number) => {
+      const b = dom.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((x - b.left) / b.width) * 2 - 1, 1 - ((y - b.top) / b.height) * 2), camera);
+      return ray.intersectObject(box).length > 0;
+    };
+    const turn = (dx: number, dy: number) => {
+      vel.y = dx * 0.008;
+      vel.x = dy * 0.008;
+      cube.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(vel.x, vel.y, 0)));
+    };
     const onDown = (e: PointerEvent) => {
+      if (!e.isPrimary || !onCube(e.clientX, e.clientY)) return;
       dragging = true;
       target = null;
+      vel.x = vel.y = 0;
       lastX = e.clientX;
       lastY = e.clientY;
       dom.setPointerCapture(e.pointerId);
       dom.style.cursor = "grabbing";
+      pauseScroll();
     };
     const onMove = (e: PointerEvent) => {
-      if (!dragging) return;
-      vel.y = (e.clientX - lastX) * 0.008;
-      vel.x = (e.clientY - lastY) * 0.008;
+      if (!e.isPrimary) return;
+      if (!dragging) {
+        if (e.pointerType === "mouse") dom.style.cursor = onCube(e.clientX, e.clientY) ? "grab" : "";
+        return;
+      }
+      turn(e.clientX - lastX, e.clientY - lastY);
       lastX = e.clientX;
       lastY = e.clientY;
-      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(vel.x, vel.y, 0));
-      cube.quaternion.premultiply(q);
     };
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
+      if (!dragging || !e.isPrimary) return;
       dragging = false;
-      idleSince = performance.now();
+      settle = true;
       dom.style.cursor = "grab";
+      resumeScroll();
+    };
+    // A finger that lands on the cube turns it and the page stays still. Beside the cube, the page scrolls as usual.
+    const onTouch = (e: TouchEvent) => {
+      const f = e.touches[0];
+      if (dragging || (f && onCube(f.clientX, f.clientY))) e.preventDefault();
+    };
+    // While the cube is held, nothing else moves. A sideways trackpad swipe also turns it.
+    const onWheel = (e: WheelEvent) => {
+      const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY) && onCube(e.clientX, e.clientY);
+      if (!dragging && !sideways) return;
+      e.preventDefault();
+      if (dragging) return;
+      target = null;
+      settle = true;
+      turn(-e.deltaX * 0.5, 0);
     };
     const onEnter = () => (hover = true);
     const onLeave = () => (hover = false);
@@ -344,6 +332,9 @@ export default function SkillsCube({ lang }: { lang: "en" | "fr" }) {
     dom.addEventListener("pointermove", onMove);
     dom.addEventListener("pointerup", onUp);
     dom.addEventListener("pointercancel", onUp);
+    dom.addEventListener("touchstart", onTouch, { passive: false });
+    dom.addEventListener("touchmove", onTouch, { passive: false });
+    dom.addEventListener("wheel", onWheel, { passive: false });
     dom.addEventListener("pointerenter", onEnter);
     dom.addEventListener("pointerleave", onLeave);
 
@@ -377,12 +368,14 @@ export default function SkillsCube({ lang }: { lang: "en" | "fr" }) {
         cube.quaternion.slerp(target, 1 - Math.pow(0.0015, dt));
         if (cube.quaternion.angleTo(target) < 0.002) target = null;
       } else if (!dragging) {
-        // inertia from the last drag, then slow auto-spin once idle
-        if (Math.abs(vel.x) > 0.0005 || Math.abs(vel.y) > 0.0005) {
+        // inertia from the last drag, then rest on the nearest side, then slow auto-spin
+        if (Math.abs(vel.x) > 0.004 || Math.abs(vel.y) > 0.004) {
           cube.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(vel.x, vel.y, 0)));
           vel.x *= 0.94;
           vel.y *= 0.94;
-        } else if (!reduced && !hover && performance.now() - idleSince > 600) {
+        } else if (settle) {
+          focusRef.current(frontFace());
+        } else if (!reduced && !hover && performance.now() > spinAfter) {
           cube.quaternion.premultiply(
             new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12 * dt, 0.45 * dt, 0)),
           );
@@ -408,6 +401,10 @@ export default function SkillsCube({ lang }: { lang: "en" | "fr" }) {
       dom.removeEventListener("pointermove", onMove);
       dom.removeEventListener("pointerup", onUp);
       dom.removeEventListener("pointercancel", onUp);
+      dom.removeEventListener("touchstart", onTouch);
+      dom.removeEventListener("touchmove", onTouch);
+      dom.removeEventListener("wheel", onWheel);
+      if (dragging) resumeScroll();
       dom.removeEventListener("pointerenter", onEnter);
       dom.removeEventListener("pointerleave", onLeave);
       geometry.dispose();
@@ -415,8 +412,6 @@ export default function SkillsCube({ lang }: { lang: "en" | "fr" }) {
       (edges.material as THREE.Material).dispose();
       materials.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());
-      halo.geometry.dispose();
-      (halo.material as THREE.Material).dispose();
       renderer.dispose();
       dom.remove();
     };
@@ -426,32 +421,29 @@ export default function SkillsCube({ lang }: { lang: "en" | "fr" }) {
 
   return (
     <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-      <div
-        ref={mount}
-        className="relative mx-auto aspect-square w-full max-w-[34rem]"
-        role="img"
-        aria-label={lang === "fr" ? "Cube 3D interactif de mes compétences" : "Interactive 3D cube of my skills"}
-      />
       <div>
-        <p className="eyebrow text-fuchsia-300/80">
-          {lang === "fr" ? "Faites glisser le cube" : "Drag the cube"}
-        </p>
-        <h3 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl" style={{ color: face.color }}>
-          {face.title[lang]}
-        </h3>
-        <ul className="mt-6 flex flex-wrap gap-2.5">
-          {face.skills.map((s) => (
-            <li
-              key={s.name}
-              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-sm backdrop-blur"
+        <div
+          ref={mount}
+          className="relative mx-auto aspect-square w-full max-w-[34rem]"
+          role="img"
+          aria-label={t.skills.cubeLabel}
+        />
+        <p className="text-center font-medium">{t.skills.cube}</p>
+      </div>
+      <div>
+        <h3 className="text-3xl font-bold tracking-tight sm:text-5xl">{face.title[lang]}</h3>
+        <p className="mt-2 min-h-14 text-lg leading-snug">{face.plain[lang]}</p>
+        <ul className="mt-4 grid auto-rows-[6.75rem] grid-cols-3 gap-3">
+          {face.skills.map((s, i) => (
+            <motion.li
+              key={face.id + s.name}
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: i * 0.04, ease: EASE }}
+              className="h-full"
             >
-              {s.icon ? (
-                <img src={s.icon} alt="" width={16} height={16} loading="lazy" className="h-4 w-4 object-contain" />
-              ) : (
-                <span className="h-2 w-2 rounded-full" style={{ background: face.color }} />
-              )}
-              {s.name}
-            </li>
+              <SkillTile name={s.name} />
+            </motion.li>
           ))}
         </ul>
         <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Skill categories">
@@ -461,10 +453,7 @@ export default function SkillsCube({ lang }: { lang: "en" | "fr" }) {
               role="tab"
               aria-selected={i === active}
               onClick={() => focusRef.current(i)}
-              className={`rounded-full border px-4 py-1.5 text-xs font-medium transition ${
-                i === active ? "text-black" : "border-white/15 bg-white/5 text-foreground/70 hover:bg-white/10"
-              }`}
-              style={i === active ? { background: f.color, borderColor: f.color } : undefined}
+              className={`min-h-11 rounded-full px-5 text-sm font-semibold transition ${i === active ? "bg-amber" : "glass hover:-translate-y-0.5"}`}
             >
               {f.title[lang]}
             </button>

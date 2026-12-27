@@ -1,10 +1,10 @@
 {
   "name": "AgyemangDev — Gyamfi Nana Agyemang",
   "short_name": "AgyemangDev",
-  "description": "Portfolio of Gyamfi Nana Agyemang — full-stack, mobile & AI software engineer.",
+  "description": "Portfolio of Gyamfi Nana Agyemang — full-stack and AI developer in Lille.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#050510",
-  "theme_color": "#050510",
+  "background_color": "#8cc4f8",
+  "theme_color": "#8cc4f8",
   "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

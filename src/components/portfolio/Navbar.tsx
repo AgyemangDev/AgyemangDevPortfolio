@@ -1,115 +1,126 @@
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { goTo } from "../../lib/scroll";
+import { LANG_NAMES, LANGS, pathFor } from "../../lib/seo";
 import { usePortfolio } from "./PortfolioContext";
+import { EASE } from "./Reveal";
 
-const sections = ["about", "skills", "timeline", "projects", "testimonials", "resume", "contact"] as const;
+const SECTIONS = ["about", "people", "timeline", "skills", "projects", "testimonials", "contact"] as const;
 
 export function Navbar() {
   const { t, lang, setLang } = usePortfolio();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState("");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActive(e.target.id)), {
+      rootMargin: "-40% 0px -55% 0px",
+    });
+    document.querySelectorAll("main > section[id]").forEach((s) => io.observe(s));
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      io.disconnect();
+    };
   }, []);
 
-  const scrollTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const go = (e: React.MouseEvent, id: string) => {
+    e.preventDefault();
     setOpen(false);
+    goTo(id);
   };
 
   return (
-    <>
-      <motion.header
-        initial={{ y: -30, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${
-          scrolled
-            ? "backdrop-blur-xl bg-background/50 border-b border-white/10"
-            : "bg-transparent"
+    <motion.header
+      initial={{ y: -40, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 1, ease: EASE }}
+      className="fixed inset-x-0 top-0 z-50 px-3 pt-3"
+    >
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:rounded-full focus:bg-foreground focus:px-4 focus:py-2 focus:text-white">
+        {t.nav.skip}
+      </a>
+      <nav
+        className={`mx-auto flex max-w-6xl items-center justify-between rounded-full px-5 py-2 transition duration-500 ${
+          scrolled || open ? "glass-strong" : "border border-transparent"
         }`}
       >
-        <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex items-center gap-2 font-bold">
-            <span className="inline-block h-3 w-3 rounded-full bg-gradient-to-br from-fuchsia-400 to-cyan-400 shadow-[0_0_12px_rgba(167,139,250,0.8)]" />
-            <span className="tracking-tight">AgyemangDEV</span>
-          </button>
-          <div className="hidden items-center gap-8 md:flex">
-            {sections.map((s) => (
-              <button
-                key={s}
-                onClick={() => scrollTo(s)}
-                className="text-sm text-foreground/80 transition hover:text-foreground"
+        <a href="#hero" onClick={(e) => go(e, "hero")} className="font-display text-lg font-bold tracking-tight">
+          AgyemangDev
+        </a>
+        <div className="hidden items-center lg:flex">
+          {SECTIONS.map((s) => (
+            <a
+              key={s}
+              href={`#${s}`}
+              onClick={(e) => go(e, s)}
+              aria-current={active === s ? "location" : undefined}
+              className="relative rounded-full px-3.5 py-2 text-[0.95rem] font-medium"
+            >
+              {active === s && (
+                <motion.span layoutId="nav-pill" transition={{ type: "spring", stiffness: 260, damping: 32 }} className="absolute inset-0 rounded-full bg-amber" />
+              )}
+              <span className="relative">{t.nav[s]}</span>
+            </a>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-full bg-white/80 p-1 text-sm font-semibold">
+            {LANGS.map((l) => (
+              <a
+                key={l}
+                href={pathFor(l)}
+                hrefLang={l}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setLang(l);
+                }}
+                aria-current={lang === l ? "true" : undefined}
+                aria-label={LANG_NAMES[l]}
+                className={`grid min-h-9 place-items-center rounded-full px-2.5 transition sm:px-3 ${lang === l ? "bg-foreground text-white" : ""}`}
               >
-                {t.nav[s]}
-              </button>
+                {l.toUpperCase()}
+              </a>
             ))}
           </div>
-          <div className="hidden items-center gap-2 md:flex">
-            <LangToggle lang={lang} setLang={setLang} />
-          </div>
-          <div className="flex items-center gap-2 md:hidden">
-            <LangToggle lang={lang} setLang={setLang} />
-            <button
-              className="rounded-lg border border-white/10 bg-white/5 p-2 backdrop-blur"
-              onClick={() => setOpen((v) => !v)}
-              aria-label="Menu"
-            >
-              <div className="flex h-5 w-5 flex-col justify-center gap-1">
-                <span className={`h-0.5 w-full bg-current transition ${open ? "translate-y-[6px] rotate-45" : ""}`} />
-                <span className={`h-0.5 w-full bg-current transition ${open ? "opacity-0" : ""}`} />
-                <span className={`h-0.5 w-full bg-current transition ${open ? "-translate-y-[6px] -rotate-45" : ""}`} />
-              </div>
-            </button>
-          </div>
-        </nav>
-      </motion.header>
+          <button
+            className="min-h-11 rounded-full bg-white/80 px-4 text-sm font-semibold lg:hidden"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+          >
+            {t.nav.menu}
+          </button>
+        </div>
+      </nav>
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "spring", damping: 30, stiffness: 260 }}
-            className="fixed inset-y-0 right-0 z-40 w-72 backdrop-blur-2xl bg-background/70 border-l border-white/10 p-8 pt-24 md:hidden"
+            id="mobile-menu"
+            initial={{ opacity: 0, y: -14, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.98 }}
+            transition={{ duration: 0.4, ease: EASE }}
+            className="absolute inset-x-3 top-full mt-2 origin-top rounded-3xl bg-white p-4 shadow-xl lg:hidden"
           >
-            <div className="flex flex-col gap-5">
-              {sections.map((s) => (
-                <button key={s} onClick={() => scrollTo(s)} className="text-left text-lg font-medium">
-                  {t.nav[s]}
-                </button>
-              ))}
-            </div>
+            {SECTIONS.map((s) => (
+              <a key={s} href={`#${s}`} onClick={(e) => go(e, s)} className="block rounded-2xl px-4 py-3 font-display text-xl font-semibold active:bg-amber/40">
+                {t.nav[s]}
+              </a>
+            ))}
           </motion.div>
         )}
       </AnimatePresence>
-    </>
-  );
-}
-
-function LangToggle({ lang, setLang }: { lang: "en" | "fr"; setLang: (l: "en" | "fr") => void }) {
-  const flags: Record<"en" | "fr", string> = {
-    en: "🇬🇧",
-    fr: "🇫🇷",
-  };
-  return (
-    <div className="flex items-center rounded-full border border-white/10 bg-white/5 p-0.5 text-xs backdrop-blur">
-      {(["en", "fr"] as const).map((l) => (
-        <button
-          key={l}
-          onClick={() => setLang(l)}
-          className={`flex items-center gap-1 rounded-full px-3 py-1 uppercase transition ${
-            lang === l ? "bg-white/15 text-foreground" : "text-foreground/60"
-          }`}
-        >
-          <span className="text-sm not-italic">{flags[l]}</span>
-          {l}
-        </button>
-      ))}
-    </div>
+    </motion.header>
   );
 }

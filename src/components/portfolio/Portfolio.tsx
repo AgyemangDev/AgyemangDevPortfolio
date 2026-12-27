@@ -1,37 +1,40 @@
+import { useEffect } from "react";
+import { MotionConfig } from "framer-motion";
+import { startSmoothScroll } from "../../lib/scroll";
 import { PortfolioProvider } from "./PortfolioContext";
-import { Galaxy } from "./Galaxy";
-import { Cursor } from "./Cursor";
-import { Rocket } from "./Rocket";
+import { Sky } from "./Sky";
 import { Navbar } from "./Navbar";
 import { Hero } from "./Hero";
 import { About } from "./About";
-import CodingStats from "./CodingStats";
+import { People } from "./People";
+import { Timeline } from "./Timeline";
 import { Skills } from "./Skills";
+import CodingStats from "./CodingStats";
 import { Projects } from "./Projects";
 import { Testimonials } from "./Testimonials";
-import {Timeline} from "./Timeline";
-import {Resume} from "./Resume";
+import { Resume } from "./Resume";
 import { Contact } from "./Contact";
+
 export function Portfolio() {
+  useEffect(startSmoothScroll, []);
   return (
     <PortfolioProvider>
-      <div className="relative min-h-screen text-foreground">
-        <Galaxy />
-        <Cursor />
-        <Rocket />
+      <MotionConfig reducedMotion="user">
+        <Sky />
         <Navbar />
-        <main>
+        <main id="main" className="relative text-foreground">
           <Hero />
           <About />
+          <People />
+          <Timeline />
           <Skills />
           <CodingStats />
           <Projects />
-          <Timeline/>
           <Testimonials />
-          <Resume/>
+          <Resume />
           <Contact />
         </main>
-      </div>
+      </MotionConfig>
     </PortfolioProvider>
   );
 }

@@ -76,9 +76,9 @@ export function PhotoStack({ alt }: { alt: string }) {
                   }}
                   variants={EXIT}
                   exit="exit"
-                  transition={{ type: "spring", stiffness: 260, damping: 26 }}
+                  transition={{ type: "spring", stiffness: 170, damping: 26 }}
                   whileTap={top ? { cursor: "grabbing" } : undefined}
-                  className="glass absolute inset-0 overflow-hidden rounded-3xl p-1.5 shadow-2xl"
+                  className="bg-white absolute inset-0 overflow-hidden rounded-3xl p-1.5 shadow-2xl"
                   aria-hidden={!top}
                 >
                   <img
@@ -99,7 +99,7 @@ export function PhotoStack({ alt }: { alt: string }) {
         <button
           onClick={() => rotateDeck(-1)}
           aria-label="Previous photo"
-          className="rounded-full border border-white/15 bg-white/5 p-2 backdrop-blur transition hover:bg-white/10"
+          className="grid size-11 place-items-center rounded-full glass hover:-translate-y-0.5"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 6l-6 6 6 6" /></svg>
         </button>
@@ -107,14 +107,14 @@ export function PhotoStack({ alt }: { alt: string }) {
           {photos.map((_, i) => (
             <span
               key={i}
-              className={`h-1.5 rounded-full transition-all ${i === order[0] ? "w-6 bg-foreground" : "w-1.5 bg-foreground/30"}`}
+              className={`h-1.5 rounded-full transition-all ${i === order[0] ? "w-6 bg-foreground" : "w-1.5 bg-foreground/25"}`}
             />
           ))}
         </div>
         <button
           onClick={() => rotateDeck(1)}
           aria-label="Next photo"
-          className="rounded-full border border-white/15 bg-white/5 p-2 backdrop-blur transition hover:bg-white/10"
+          className="grid size-11 place-items-center rounded-full glass hover:-translate-y-0.5"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" /></svg>
         </button>
